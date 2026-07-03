@@ -1,9 +1,19 @@
-use dioxus::prelude::*;
+mod components;
+mod models;
+mod storage;
 
-const FAVICON: Asset = asset!("/assets/favicon.ico");
-const MAIN_CSS: Asset = asset!("/assets/main.css");
-const HEADER_SVG: Asset = asset!("/assets/header.svg");
-const TAILWIND_CSS: Asset = asset!("/assets/tailwind.css");
+use components::{CalendarView, EventListView, StatsView};
+use dioxus::prelude::*;
+// use models::AppData;
+
+const STYLE: &str = include_str!("../assets/style.css");
+
+#[derive(Clone, Copy, PartialEq)]
+enum Tab {
+    Events,
+    Calendar,
+    Stats,
+}
 
 fn main() {
     dioxus::launch(App);
@@ -11,27 +21,40 @@ fn main() {
 
 #[component]
 fn App() -> Element {
-    rsx! {
-        document::Link { rel: "icon", href: FAVICON }
-        document::Link { rel: "stylesheet", href: MAIN_CSS } document::Link { rel: "stylesheet", href: TAILWIND_CSS }
-        Hero {}
+    let data = use_signal(storage::load);
+    let tab = use_signal(|| Tab::Events);
 
-    }
-}
+    // data 发生任何变化（增删改事件/记录）都会重新触发这里，从而自动保存到磁盘。
+    use_effect(move || {
+        storage::save(&data.read());
+    });
 
-#[component]
-pub fn Hero() -> Element {
     rsx! {
-        div {
-            id: "hero",
-            img { src: HEADER_SVG, id: "header" }
-            div { id: "links",
-                a { href: "https://dioxuslabs.com/learn/0.7/", "📚 Learn Dioxus" }
-                a { href: "https://dioxuslabs.com/awesome", "🚀 Awesome Dioxus" }
-                a { href: "https://github.com/dioxus-community/", "📡 Community Libraries" }
-                a { href: "https://github.com/DioxusLabs/sdk", "⚙️ Dioxus Development Kit" }
-                a { href: "https://marketplace.visualstudio.com/items?itemName=DioxusLabs.dioxus", "💫 VSCode Extension" }
-                a { href: "https://discord.gg/XgGxMSkvUM", "👋 Community Discord" }
+        style { "{STYLE}" }
+        div { class: "app",
+            header { class: "tabbar",
+                button {
+                    class: if *tab.read() == Tab::Events { "tab active" } else { "tab" },
+                    onclick: move |_| tab.clone().set(Tab::Events),
+                    "事件"
+                }
+                button {
+                    class: if *tab.read() == Tab::Calendar { "tab active" } else { "tab" },
+                    onclick: move |_| tab.clone().set(Tab::Calendar),
+                    "日历"
+                }
+                button {
+                    class: if *tab.read() == Tab::Stats { "tab active" } else { "tab" },
+                    onclick: move |_| tab.clone().set(Tab::Stats),
+                    "统计"
+                }
+            }
+            main { class: "content",
+                match *tab.read() {
+                    Tab::Events => rsx! { EventListView { data } },
+                    Tab::Calendar => rsx! { CalendarView { data } },
+                    Tab::Stats => rsx! { StatsView { data } },
+                }
             }
         }
     }
