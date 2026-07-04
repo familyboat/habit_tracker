@@ -217,6 +217,14 @@ body, html {
 /* ── EventPicker ────────────────────── */
 .event-picker { position: relative; margin-bottom: 8px; }
 
+.picker-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 199;        /* 低于 picker-results(200)，高于普通内容 */
+  background: transparent;
+  cursor: default;
+}
+
 .picker-chip {
   display: flex; align-items: center; gap: 8px;
   background: rgba(0,122,255,0.1);
@@ -278,4 +286,89 @@ body, html {
   font-size: 13px;
   font-weight: 600;
   margin-bottom: 8px;
+}
+
+/* 跨年时日期字符串变长，用小一号字体避免溢出 */
+.kpi-date { font-size: 18px; }
+
+/* ── About ──────────────────────────── */
+.about-hero { text-align: center; padding: 20px 0 24px; }
+.about-app-icon { font-size: 56px; margin-bottom: 10px; line-height: 1; }
+.about-name {
+  font-size: 24px; font-weight: 800;
+  letter-spacing: -0.5px; color: #1C1C1E;
+}
+.about-version { font-size: 13px; color: #8E8E93; margin-top: 3px; }
+.about-desc {
+  font-size: 13px; color: #8E8E93;
+  margin-top: 10px; line-height: 1.5;
+  max-width: 260px; margin-left: auto; margin-right: auto;
+}
+
+.info-group {
+  background: #F9F9FB;
+  border: 1.5px solid #EFEFF4;
+  border-radius: 12px;
+  overflow: hidden;
+  margin-bottom: 4px;
+}
+.info-row {
+  display: flex; align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  border-bottom: 1px solid rgba(0,0,0,0.05);
+}
+.info-row:last-child { border-bottom: none; }
+.info-label { font-size: 14px; font-weight: 500; color: #3C3C3E; }
+.info-value { font-size: 14px; color: #8E8E93; }
+.info-link  { font-size: 13px; color: #007AFF; text-decoration: none; }
+.info-badge {
+  font-size: 12px; font-weight: 600;
+  color: #34C759;
+  background: rgba(52,199,89,0.12);
+  border: 1px solid rgba(52,199,89,0.25);
+  border-radius: 6px; padding: 2px 8px;
+}
+
+/* ── Data import / export ───────────── */
+.data-box {
+  background: #F9F9FB;
+  border: 1.5px solid #EFEFF4;
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-bottom: 8px;
+}
+.data-box-header {
+  display: flex; align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font-size: 13px; font-weight: 600; color: #3C3C3E;
+}
+.data-box-hint {
+  font-size: 12px; color: #8E8E93;
+  line-height: 1.5; margin-bottom: 10px;
+}
+.data-pre {
+  font-family: "SF Mono", "Menlo", "Courier New", monospace;
+  font-size: 11px; color: #3C3C3E;
+  max-height: 220px; overflow-y: auto;
+  overflow-x: auto; white-space: pre;
+  background: #fff; border-radius: 8px;
+  padding: 10px; border: 1px solid #E5E5EA;
+}
+.data-textarea {
+  min-height: 130px;
+  font-family: "SF Mono", "Menlo", "Courier New", monospace;
+  font-size: 12px;
+  resize: vertical;
+  margin-bottom: 2px;
+}
+.import-error {
+  background: rgba(255,59,48,0.08);
+  border: 1.5px solid rgba(255,59,48,0.25);
+  color: #C0392B;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 13px; font-weight: 600;
+  margin-top: 8px;
 }

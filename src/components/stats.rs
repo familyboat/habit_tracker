@@ -1,16 +1,16 @@
 use crate::models::{AppData, Occurrence};
-use chrono::{DateTime, Local};
+use chrono::{DateTime, Datelike, Local};
 use dioxus::prelude::*;
 use super::EventPicker;
 
-const W: f64    = 340.0;
-const H: f64    = 190.0;
+const W: f64     = 340.0;
+const H: f64     = 190.0;
 const PAD_L: f64 = 38.0;
 const PAD_R: f64 = 14.0;
 const PAD_T: f64 = 18.0;
 const PAD_B: f64 = 32.0;
-const PW: f64   = W - PAD_L - PAD_R;
-const PH: f64   = H - PAD_T - PAD_B;
+const PW: f64    = W - PAD_L - PAD_R;
+const PH: f64    = H - PAD_T - PAD_B;
 
 struct ChartPoints {
     line:     String,
@@ -42,11 +42,7 @@ fn build_chart(occs: &[Occurrence]) -> Option<ChartPoints> {
     let bottom  = PAD_T + PH;
     let area    = format!("{:.1},{:.1} {line} {:.1},{:.1}", first_x, bottom, last_x, bottom);
 
-    let fmt_md = |ts: i64| -> String {
-        DateTime::from_timestamp(ts, 0)
-            .map(|d| d.with_timezone(&Local).format("%m/%d").to_string())
-            .unwrap_or_default()
-    };
+    let fmt_md = |ts: i64| -> String { fmt_date_kpi(ts) };
     let mut x_labels = vec![(PAD_L, fmt_md(min_ts))];
     if min_ts != max_ts { x_labels.push((PAD_L + PW, fmt_md(max_ts))); }
 
@@ -58,15 +54,19 @@ fn build_chart(occs: &[Occurrence]) -> Option<ChartPoints> {
     Some(ChartPoints { line, area, dots: pts, x_labels, y_labels })
 }
 
+/// 同年：MM/DD；跨年：YY/MM/DD（两位年份节省 KPI 卡片空间）
+fn fmt_date_kpi(ts: i64) -> String {
+    let now_year = Local::now().year();
+    match DateTime::from_timestamp(ts, 0).map(|d| d.with_timezone(&Local)) {
+        Some(dt) if dt.year() == now_year => dt.format("%m/%d").to_string(),
+        Some(dt)                          => dt.format("%y/%m/%d").to_string(),
+        None                              => String::new(),
+    }
+}
+
 fn fmt_dt(ts: i64) -> String {
     DateTime::from_timestamp(ts, 0)
         .map(|d| d.with_timezone(&Local).format("%Y-%m-%d  %H:%M").to_string())
-        .unwrap_or_default()
-}
-
-fn fmt_date_short(ts: i64) -> String {
-    DateTime::from_timestamp(ts, 0)
-        .map(|d| d.with_timezone(&Local).format("%m/%d").to_string())
         .unwrap_or_default()
 }
 
@@ -94,7 +94,6 @@ pub fn StatsView(data: Signal<AppData>) -> Element {
             h1 { class: "page-title", "统计" }
             p  { class: "page-sub",   "选择一个事件，查看它的历史发生趋势。" }
 
-            // 模糊搜索事件选择器
             EventPicker {
                 events:      events.clone(),
                 selected_id: selected,
@@ -104,8 +103,8 @@ pub fn StatsView(data: Signal<AppData>) -> Element {
             if let (Some(title), Some(list)) = (selected_title, occs) {
                 {
                     let count      = list.len();
-                    let first_date = list.first().map(|o| fmt_date_short(o.start)).unwrap_or_default();
-                    let last_date  = list.last().map(|o| fmt_date_short(o.start)).unwrap_or_default();
+                    let first_date = list.first().map(|o| fmt_date_kpi(o.start)).unwrap_or_default();
+                    let last_date  = list.last().map(|o| fmt_date_kpi(o.start)).unwrap_or_default();
                     let chart      = build_chart(&list);
 
                     rsx! {
@@ -116,11 +115,11 @@ pub fn StatsView(data: Signal<AppData>) -> Element {
                             }
                             if count > 0 {
                                 div { class: "kpi-card",
-                                    div { class: "kpi-value", "{first_date}" }
+                                    div { class: "kpi-value kpi-date", "{first_date}" }
                                     div { class: "kpi-label", "首次" }
                                 }
                                 div { class: "kpi-card",
-                                    div { class: "kpi-value", "{last_date}" }
+                                    div { class: "kpi-value kpi-date", "{last_date}" }
                                     div { class: "kpi-label", "最近" }
                                 }
                             }
@@ -141,8 +140,10 @@ pub fn StatsView(data: Signal<AppData>) -> Element {
                                             }
                                         }}
                                     }
-                                    line { x1:"{PAD_L}", y1:"{PAD_T}", x2:"{PAD_L}", y2:"{PAD_T+PH}", stroke:"#DCDCE0", stroke_width:"1" }
-                                    line { x1:"{PAD_L}", y1:"{PAD_T+PH}", x2:"{PAD_L+PW}", y2:"{PAD_T+PH}", stroke:"#DCDCE0", stroke_width:"1" }
+                                    line { x1:"{PAD_L}", y1:"{PAD_T}", x2:"{PAD_L}", y2:"{PAD_T+PH}",
+                                        stroke:"#DCDCE0", stroke_width:"1" }
+                                    line { x1:"{PAD_L}", y1:"{PAD_T+PH}", x2:"{PAD_L+PW}", y2:"{PAD_T+PH}",
+                                        stroke:"#DCDCE0", stroke_width:"1" }
                                     polygon { points: "{cp.area}", fill: "rgba(0,122,255,0.08)" }
                                     polyline {
                                         points: "{cp.line}", fill: "none",

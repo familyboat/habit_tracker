@@ -16,7 +16,6 @@ pub fn EventPicker(
         events.iter().find(|e| e.id == id).map(|e| e.title.clone())
     });
 
-    // 过滤：空输入时显示全部，有输入时做子串匹配（忽略大小写）
     let filtered: Vec<EventDef> = {
         let q = query.read().to_lowercase();
         if q.is_empty() {
@@ -35,7 +34,7 @@ pub fn EventPicker(
     rsx! {
         div { class: "event-picker",
             if let Some(title) = selected_title {
-                // 已选中 → 显示标签
+                // 已选中 → 标签
                 div { class: "picker-chip",
                     span { class: "picker-chip-label", "{title}" }
                     button {
@@ -49,7 +48,7 @@ pub fn EventPicker(
                     }
                 }
             } else {
-                // 未选中 → 显示搜索框
+                // 未选中 → 搜索框 + 下拉
                 input {
                     class: "field",
                     placeholder: "{placeholder}",
@@ -60,7 +59,13 @@ pub fn EventPicker(
                         open.set(true);
                     },
                 }
+
                 if show_drop {
+                    // 透明遮罩：铺满全屏、z-index 低于下拉框，点击即关闭
+                    div {
+                        class: "picker-backdrop",
+                        onclick: move |_| open.set(false),
+                    }
                     div { class: "picker-results",
                         for ev in filtered {
                             {
@@ -71,7 +76,8 @@ pub fn EventPicker(
                                     div {
                                         key: "{ev_id}",
                                         class: "picker-result",
-                                        onmousedown: move |_| {   // mousedown 优先于 blur
+                                        // onmousedown 优先于 input onblur，防止下拉先消失再点击
+                                        onmousedown: move |_| {
                                             selected_id.set(Some(ev_id));
                                             query.set(String::new());
                                             open.set(false);
