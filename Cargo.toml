@@ -1,6 +1,6 @@
 [package]
-name = "hot_dog"
-version = "0.1.0"
+name = "habit_tracker"
+version = "0.3.0"
 authors = ["cooc"]
 edition = "2021"
 

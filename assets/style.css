@@ -213,3 +213,69 @@ body, html {
 .empty-icon { font-size: 40px; margin-bottom: 8px; }
 .empty-text { font-size: 15px; font-weight: 600; color: #3C3C3E; margin-bottom: 4px; }
 .empty-sub  { font-size: 13px; color: #8E8E93; }
+
+/* ── EventPicker ────────────────────── */
+.event-picker { position: relative; margin-bottom: 8px; }
+
+.picker-chip {
+  display: flex; align-items: center; gap: 8px;
+  background: rgba(0,122,255,0.1);
+  border: 1.5px solid rgba(0,122,255,0.25);
+  border-radius: 10px; padding: 10px 12px;
+}
+.picker-chip-label { font-size: 15px; font-weight: 600; color: #007AFF; flex: 1; }
+.picker-chip-clear {
+  width: 22px; height: 22px; border-radius: 50%;
+  border: none; background: rgba(0,122,255,0.2);
+  color: #007AFF; font-size: 16px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  line-height: 1; cursor: pointer;
+}
+
+.picker-results {
+  position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 200;
+  background: #fff;
+  border: 1.5px solid #E5E5EA;
+  border-radius: 12px;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.12);
+  max-height: 210px; overflow-y: auto;
+  overflow-x: hidden;
+}
+.picker-result {
+  padding: 11px 14px;
+  border-bottom: 1px solid rgba(0,0,0,0.05);
+  cursor: pointer; transition: background 0.1s;
+}
+.picker-result:last-child { border-bottom: none; }
+.picker-result:active { background: #F2F2F7; }
+.picker-result-title  { font-size: 15px; font-weight: 600; color: #1C1C1E; }
+.picker-result-detail { font-size: 12px; color: #8E8E93; margin-top: 2px; }
+
+/* ── Calendar selected day ──────────── */
+
+/* 今日：实心蓝圆（已有） */
+/* 选中（非今日）：描边蓝圈 */
+.cal-cell.selected:not(.today) {
+  background: rgba(0,122,255,0.1);
+  color: #007AFF;
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1.5px #007AFF;
+  border-radius: 50%;
+}
+
+/* 今日同时被选中：实心蓝 + 白色间隔 + 蓝色外环 */
+.cal-cell.today.selected {
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px #007AFF;
+}
+
+/* ── 绑定成功提示 ────────────────────── */
+.add-success {
+  background: rgba(52,199,89,0.12);
+  border: 1.5px solid rgba(52,199,89,0.3);
+  color: #248A3D;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}

@@ -1,34 +1,32 @@
 use crate::models::{AppData, Occurrence};
 use chrono::{DateTime, Local};
 use dioxus::prelude::*;
+use super::EventPicker;
 
-// SVG 图表参数
 const W: f64    = 340.0;
 const H: f64    = 190.0;
 const PAD_L: f64 = 38.0;
 const PAD_R: f64 = 14.0;
 const PAD_T: f64 = 18.0;
 const PAD_B: f64 = 32.0;
-const PW: f64   = W - PAD_L - PAD_R;   // plot width
-const PH: f64   = H - PAD_T - PAD_B;   // plot height
+const PW: f64   = W - PAD_L - PAD_R;
+const PH: f64   = H - PAD_T - PAD_B;
 
 struct ChartPoints {
-    line:     String,   // polyline points
-    area:     String,   // polygon points (fills below the line)
+    line:     String,
+    area:     String,
     dots:     Vec<(f64, f64)>,
-    x_labels: Vec<(f64, String)>,   // (x, label)
-    y_labels: Vec<(f64, String)>,   // (y, label)
+    x_labels: Vec<(f64, String)>,
+    y_labels: Vec<(f64, String)>,
 }
 
 fn build_chart(occs: &[Occurrence]) -> Option<ChartPoints> {
     let n = occs.len();
     if n == 0 { return None; }
-
-    let min_ts = occs.first().unwrap().start;
-    let max_ts = occs.last().unwrap().start;
+    let min_ts  = occs.first().unwrap().start;
+    let max_ts  = occs.last().unwrap().start;
     let ts_span = if max_ts == min_ts { 1 } else { max_ts - min_ts };
 
-    // 每个点：x = 时间轴位置, y = 累计次数（从底部往上）
     let pts: Vec<(f64, f64)> = occs.iter().enumerate().map(|(i, o)| {
         let x = PAD_L + (o.start - min_ts) as f64 / ts_span as f64 * PW;
         let y = PAD_T + PH - (i + 1) as f64 / n as f64 * PH;
@@ -37,29 +35,21 @@ fn build_chart(occs: &[Occurrence]) -> Option<ChartPoints> {
 
     let line = pts.iter()
         .map(|(x, y)| format!("{x:.1},{y:.1}"))
-        .collect::<Vec<_>>()
-        .join(" ");
+        .collect::<Vec<_>>().join(" ");
 
     let first_x = pts.first().map(|(x, _)| *x).unwrap_or(PAD_L);
     let last_x  = pts.last().map(|(x, _)| *x).unwrap_or(PAD_L + PW);
     let bottom  = PAD_T + PH;
-    let area = format!(
-        "{:.1},{:.1} {line} {:.1},{:.1}",
-        first_x, bottom, last_x, bottom
-    );
+    let area    = format!("{:.1},{:.1} {line} {:.1},{:.1}", first_x, bottom, last_x, bottom);
 
-    // X 轴标签：首尾日期
     let fmt_md = |ts: i64| -> String {
         DateTime::from_timestamp(ts, 0)
             .map(|d| d.with_timezone(&Local).format("%m/%d").to_string())
             .unwrap_or_default()
     };
     let mut x_labels = vec![(PAD_L, fmt_md(min_ts))];
-    if min_ts != max_ts {
-        x_labels.push((PAD_L + PW, fmt_md(max_ts)));
-    }
+    if min_ts != max_ts { x_labels.push((PAD_L + PW, fmt_md(max_ts))); }
 
-    // Y 轴标签：0 和 total
     let y_labels = vec![
         (PAD_T + PH, "0".to_string()),
         (PAD_T,      n.to_string()),
@@ -82,7 +72,7 @@ fn fmt_date_short(ts: i64) -> String {
 
 #[component]
 pub fn StatsView(data: Signal<AppData>) -> Element {
-    let mut selected: Signal<Option<u64>> = use_signal(|| None);
+    let selected: Signal<Option<u64>> = use_signal(|| None);
     let events = data.read().events.clone();
 
     let selected_id: Option<u64> = *selected.read();
@@ -104,27 +94,21 @@ pub fn StatsView(data: Signal<AppData>) -> Element {
             h1 { class: "page-title", "统计" }
             p  { class: "page-sub",   "选择一个事件，查看它的历史发生趋势。" }
 
-            // ── 事件选择器 ──────────────────────
-            select {
-                class: "field",
-                style: "margin-bottom: 6px;",
-                onchange: move |e| { selected.set(e.value().parse::<u64>().ok()); },
-                option { value: "", "选择事件…" }
-                for ev in events.iter() {
-                    option { value: "{ev.id}", "{ev.title}" }
-                }
+            // 模糊搜索事件选择器
+            EventPicker {
+                events:      events.clone(),
+                selected_id: selected,
+                placeholder: "搜索事件名称…".to_string(),
             }
 
-            // ── 有数据时展示 ─────────────────────
             if let (Some(title), Some(list)) = (selected_title, occs) {
                 {
-                    let count = list.len();
+                    let count      = list.len();
                     let first_date = list.first().map(|o| fmt_date_short(o.start)).unwrap_or_default();
                     let last_date  = list.last().map(|o| fmt_date_short(o.start)).unwrap_or_default();
-                    let chart = build_chart(&list);
+                    let chart      = build_chart(&list);
 
                     rsx! {
-                        // ── KPI 行 ──────────────────
                         div { class: "kpi-row",
                             div { class: "kpi-card",
                                 div { class: "kpi-value", "{count}" }
@@ -142,83 +126,43 @@ pub fn StatsView(data: Signal<AppData>) -> Element {
                             }
                         }
 
-                        // ── SVG 折线图 ───────────────
                         if let Some(cp) = chart {
                             div { class: "chart-wrap",
                                 div { class: "chart-title", "{title} · 累计发生次数" }
                                 svg {
                                     width: "100%",
                                     view_box: "0 0 {W} {H}",
-                                    // 水平网格线（4 条）
                                     for i in 0..=4_u32 {
-                                        {
-                                            let y = PAD_T + i as f64 * PH / 4.0;
-                                            rsx! {
-                                                line {
-                                                    key: "hg{i}",
-                                                    x1: "{PAD_L}", y1: "{y}",
-                                                    x2: "{PAD_L + PW}", y2: "{y}",
-                                                    stroke: "#EBEBF0", stroke_width: "1"
-                                                }
+                                        { let y = PAD_T + i as f64 * PH / 4.0; rsx! {
+                                            line { key: "hg{i}",
+                                                x1: "{PAD_L}", y1: "{y}",
+                                                x2: "{PAD_L+PW}", y2: "{y}",
+                                                stroke: "#EBEBF0", stroke_width: "1"
                                             }
-                                        }
+                                        }}
                                     }
-                                    // Y 轴
-                                    line {
-                                        x1: "{PAD_L}", y1: "{PAD_T}",
-                                        x2: "{PAD_L}", y2: "{PAD_T + PH}",
-                                        stroke: "#DCDCE0", stroke_width: "1"
-                                    }
-                                    // X 轴
-                                    line {
-                                        x1: "{PAD_L}", y1: "{PAD_T + PH}",
-                                        x2: "{PAD_L + PW}", y2: "{PAD_T + PH}",
-                                        stroke: "#DCDCE0", stroke_width: "1"
-                                    }
-                                    // 面积填充
-                                    polygon {
-                                        points: "{cp.area}",
-                                        fill: "rgba(0,122,255,0.08)"
-                                    }
-                                    // 折线
+                                    line { x1:"{PAD_L}", y1:"{PAD_T}", x2:"{PAD_L}", y2:"{PAD_T+PH}", stroke:"#DCDCE0", stroke_width:"1" }
+                                    line { x1:"{PAD_L}", y1:"{PAD_T+PH}", x2:"{PAD_L+PW}", y2:"{PAD_T+PH}", stroke:"#DCDCE0", stroke_width:"1" }
+                                    polygon { points: "{cp.area}", fill: "rgba(0,122,255,0.08)" }
                                     polyline {
-                                        points: "{cp.line}",
-                                        fill: "none",
-                                        stroke: "#007AFF",
-                                        stroke_width: "2.5",
-                                        stroke_linejoin: "round",
-                                        stroke_linecap: "round"
+                                        points: "{cp.line}", fill: "none",
+                                        stroke: "#007AFF", stroke_width: "2.5",
+                                        stroke_linejoin: "round", stroke_linecap: "round"
                                     }
-                                    // 数据点
                                     for (i, (px, py)) in cp.dots.iter().enumerate() {
-                                        circle {
-                                            key: "dot{i}",
-                                            cx: "{px}", cy: "{py}",
-                                            r: "4",
-                                            fill: "#007AFF",
-                                            stroke: "#fff",
-                                            stroke_width: "2"
-                                        }
+                                        circle { key: "d{i}", cx:"{px}", cy:"{py}", r:"4",
+                                            fill:"#007AFF", stroke:"#fff", stroke_width:"2" }
                                     }
-                                    // X 轴标签
                                     for (lx, label) in cp.x_labels.iter() {
-                                        text {
-                                            key: "xl{lx}",
-                                            x: "{lx}", y: "{H - 4.0}",
-                                            font_size: "10",
-                                            fill: "#8E8E93",
-                                            text_anchor: if *lx < PAD_L + PW / 2.0 { "start" } else { "end" },
+                                        text { key: "xl{lx}", x:"{lx}", y:"{H-4.0}",
+                                            font_size:"10", fill:"#8E8E93",
+                                            text_anchor: if *lx < PAD_L+PW/2.0 { "start" } else { "end" },
                                             "{label}"
                                         }
                                     }
-                                    // Y 轴标签
                                     for (ly, label) in cp.y_labels.iter() {
-                                        text {
-                                            key: "yl{ly}",
-                                            x: "{PAD_L - 5.0}", y: "{ly + 4.0}",
-                                            font_size: "10",
-                                            fill: "#8E8E93",
-                                            text_anchor: "end",
+                                        text { key: "yl{ly}", x:"{PAD_L-5.0}", y:"{ly+4.0}",
+                                            font_size:"10", fill:"#8E8E93", text_anchor:"end",
                                             "{label}"
                                         }
                                     }
@@ -226,7 +170,6 @@ pub fn StatsView(data: Signal<AppData>) -> Element {
                             }
                         }
 
-                        // ── 发生记录列表 ─────────────
                         if count > 0 {
                             p { class: "section-title", "发生记录" }
                             ul { class: "occ-log",
@@ -250,17 +193,17 @@ pub fn StatsView(data: Signal<AppData>) -> Element {
                         }
                     }
                 }
-            } else if !events.is_empty() {
-                div { class: "empty-state",
-                    div { class: "empty-icon", "☝️" }
-                    div { class: "empty-text", "选择一个事件" }
-                    div { class: "empty-sub", "从上方下拉框中选择，查看趋势图表。" }
-                }
-            } else {
+            } else if events.is_empty() {
                 div { class: "empty-state",
                     div { class: "empty-icon", "📋" }
                     div { class: "empty-text", "还没有事件" }
                     div { class: "empty-sub", "请先到「事件」页签创建事件。" }
+                }
+            } else {
+                div { class: "empty-state",
+                    div { class: "empty-icon", "☝️" }
+                    div { class: "empty-text", "搜索事件" }
+                    div { class: "empty-sub", "在上方输入事件名称，查看趋势图表。" }
                 }
             }
         }
